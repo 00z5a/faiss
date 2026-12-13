@@ -82,8 +82,11 @@ VectorTransform* Cloner::clone_VectorTransform(const VectorTransform* vt) {
     TRYCLONE(OPQMatrix, vt)
     TRYCLONE(PCAMatrix, vt)
     TRYCLONE(ITQMatrix, vt)
+    TRYCLONE(ITQTransform, vt)
     TRYCLONE(RandomRotationMatrix, vt)
     TRYCLONE(HadamardRotation, vt)
+    TRYCLONE(NormalizationTransform, vt)
+    TRYCLONE(CenteringTransform, vt)
     TRYCLONE(LinearTransform, vt) {
         FAISS_THROW_MSG("clone not supported for this type of VectorTransform");
     }
@@ -324,6 +327,12 @@ Index* Cloner::clone_Index(const Index* index) {
 
         res->own_fields = true;
         res->quantizer = clone_Index(ivf->quantizer);
+
+        // the default copy shares vt, which both indexes would then delete
+        if (auto* ish = dynamic_cast<IndexIVFSpectralHash*>(res)) {
+            ish->vt = clone_VectorTransform(ish->vt);
+            ish->own_fields = true;
+        }
 
         if (dynamic_cast<const IndexIVFAdditiveQuantizerFastScan*>(res) ||
             dynamic_cast<const IndexIVFAdditiveQuantizer*>(res)) {

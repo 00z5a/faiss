@@ -79,6 +79,30 @@ class TestClone(unittest.TestCase):
         self.do_test_clone("PLSQ2x3x4fs_Nlsq2x4")
         self.do_test_clone("PRQ2x3x4fs_Nrq2x4")
 
+    def test_IVFSpectralHash(self):
+        index = faiss.index_factory(32, "IVF8,ITQ16,SH")
+        index2 = faiss.clone_index(index)
+        # each index deletes its own VectorTransform
+        self.assertNotEqual(int(index.vt.this), int(index2.vt.this))
+        self.do_test_clone("IVF8,ITQ16,SH")
+
+    def test_L2norm(self):
+        self.do_test_clone("L2norm,Flat")
+
+    def test_CenteringTransform(self):
+        d = 32
+        x = datasets.SyntheticDataset(d, 100, 0, 0).get_train()
+        index = faiss.IndexPreTransform(
+            faiss.CenteringTransform(d), faiss.IndexFlatL2(d)
+        )
+        index.train(x)
+        index2 = faiss.clone_index(index)
+        index.add(x)
+        index2.add(x)
+        np.testing.assert_array_equal(
+            index.search(x, 5)[1], index2.search(x, 5)[1]
+        )
+
     def test_RowwiseMinMax(self):
         # regression: clone_index returned nullptr for IndexRowwiseMinMaxBase
         d = 32
